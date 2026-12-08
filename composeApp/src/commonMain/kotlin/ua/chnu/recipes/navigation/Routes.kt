@@ -21,6 +21,10 @@ data object HomeRoute : Route
 @Serializable
 data object RecipeListRoute : Route
 
+/** Second page: recipes saved in the database. */
+@Serializable
+data object SavedRoute : Route
+
 @Serializable
 data object SettingsRoute : Route
 

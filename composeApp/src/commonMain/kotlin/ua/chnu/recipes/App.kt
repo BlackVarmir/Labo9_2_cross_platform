@@ -3,6 +3,7 @@ package ua.chnu.recipes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import ua.chnu.recipes.navigation.OnboardingRoute
 import ua.chnu.recipes.navigation.RecipeDetailRoute
 import ua.chnu.recipes.navigation.RecipeListRoute
 import ua.chnu.recipes.navigation.Route
+import ua.chnu.recipes.navigation.SavedRoute
 import ua.chnu.recipes.navigation.SettingsRoute
 import ua.chnu.recipes.ui.auth.AuthScreen
 import ua.chnu.recipes.ui.main.MainViewModel
@@ -58,6 +60,7 @@ import ua.chnu.recipes.platform.rememberPlatformModule
 import ua.chnu.recipes.resources.Res
 import ua.chnu.recipes.resources.nav_home
 import ua.chnu.recipes.resources.nav_recipes
+import ua.chnu.recipes.resources.nav_saved
 import ua.chnu.recipes.resources.nav_settings
 import ua.chnu.recipes.settings.AppSettings
 import ua.chnu.recipes.domain.usecase.LogoutUseCase
@@ -66,6 +69,7 @@ import ua.chnu.recipes.ui.detail.RecipeDetailScreen
 import ua.chnu.recipes.ui.home.HomeScreen
 import ua.chnu.recipes.ui.list.RecipeListScreen
 import ua.chnu.recipes.ui.onboarding.OnboardingScreen
+import ua.chnu.recipes.ui.saved.SavedRecipesScreen
 import ua.chnu.recipes.ui.settings.SettingsScreen
 import ua.chnu.recipes.ui.theme.RecipesTheme
 
@@ -79,6 +83,7 @@ private val navConfig = SavedStateConfiguration {
             subclass(AuthRoute::class, AuthRoute.serializer())
             subclass(HomeRoute::class, HomeRoute.serializer())
             subclass(RecipeListRoute::class, RecipeListRoute.serializer())
+            subclass(SavedRoute::class, SavedRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(RecipeDetailRoute::class, RecipeDetailRoute.serializer())
         }
@@ -167,6 +172,15 @@ private fun AppContent() {
                                 )
                             }
                         }
+                        entry<SavedRoute> {
+                            MainScaffold(selected = MainTab.Saved, onSelect = onTabSelected) { padding ->
+                                SavedRecipesScreen(
+                                    viewModel = koinViewModel(),
+                                    onRecipeClick = { backStack.add(RecipeDetailRoute(it)) },
+                                    modifier = Modifier.padding(padding),
+                                )
+                            }
+                        }
                         entry<SettingsRoute> {
                             MainScaffold(selected = MainTab.Settings, onSelect = onTabSelected) { padding ->
                                 SettingsScreen(
@@ -211,6 +225,7 @@ private fun NavBackStack<NavKey>.replaceAllWith(route: Route) {
 private enum class MainTab(val route: Route) {
     Home(HomeRoute),
     Recipes(RecipeListRoute),
+    Saved(SavedRoute),
     Settings(SettingsRoute),
 }
 
@@ -240,6 +255,7 @@ private fun MainScaffold(
                                 when (tab) {
                                     MainTab.Home -> Icons.Default.Home
                                     MainTab.Recipes -> Icons.AutoMirrored.Filled.List
+                                    MainTab.Saved -> Icons.Default.Favorite
                                     MainTab.Settings -> Icons.Default.Settings
                                 },
                                 contentDescription = null,
@@ -251,6 +267,7 @@ private fun MainScaffold(
                                     when (tab) {
                                         MainTab.Home -> Res.string.nav_home
                                         MainTab.Recipes -> Res.string.nav_recipes
+                                        MainTab.Saved -> Res.string.nav_saved
                                         MainTab.Settings -> Res.string.nav_settings
                                     }
                                 ),
