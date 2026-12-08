@@ -1,4 +1,4 @@
-# Recipes — Kotlin Multiplatform REST API client (Лабораторна робота №4–7)
+# Recipes — Kotlin Multiplatform REST API client (Лабораторна робота №4–9)
 
 Compose Multiplatform app (Android, iOS, Desktop) that consumes the open
 [dummyjson](https://dummyjson.com/docs/recipes) **recipes** API.
@@ -91,6 +91,34 @@ on the right (`RecipeListScreen`).
 
 Tests: `RecipesPagingTest.kt` (PagingSource keys and errors, repository paging, filter + search) - `./gradlew :composeApp:desktopTest`.
 
+## Lab 9 — persistence with Room (KMP)
+
+The recipes from the network can be saved into a local database (heart button on every card). The data stays after a restart.
+
+| # | Requirement | Where |
+|---|-------------|-------|
+| 1 | Dependencies | `libs.versions.toml`, `composeApp/build.gradle.kts`: room3-runtime 3.0.3, sqlite-bundled 2.7.1, KSP, `androidx.room3` plugin, `room3-compiler` for `kspAndroid / kspDesktop / kspIosArm64 / kspIosSimulatorArm64`, `room3 { schemaDirectory("$projectDir/schemas") }` |
+| 2 | Entities | `data/db/entity/`: `RecipeEntity`, `RecipeRatingEntity`, `IngredientEntity` |
+| 3 | DAO | `data/db/dao/`: `RecipeDao`, `RatingDao`, `IngredientDao` (`suspend` + `Flow`) |
+| 4 | Database | `data/db/RecipesDatabase.kt`: `@Database(version = 1)`, `@ConstructedBy`, `expect object RecipesDatabaseConstructor`, `getRoomDatabase(builder)` with `BundledSQLiteDriver()` and `Dispatchers.IO` |
+| 5 | Database per platform | `getDatabaseBuilder()` in `androidMain` (needs `Context`), `desktopMain` (`~/.recipes-app/recipes.db`), `iosMain` (documents folder); one instance, created in the platform Koin module |
+| 6 | Relations (`@Transaction`) | 1:1 `RecipeWithRating` -> `observeRecipeWithRating()`, 1:N `RecipeWithIngredients` -> `observeRecipeWithIngredientsList()`, both together in `SavedRecipe` -> `observeSavedRecipes()` |
+| 7 | Repository + use cases | `SavedRecipesRepository(Impl)`, `ObserveSavedRecipeIdsUseCase`, `ObserveSavedRecipesUseCase`, `ToggleSavedRecipeUseCase` |
+| 8 | Bottom navigation | tab **Recipes** = result of the HTTP request, tab **Saved** = result of the SQL query (`ui/saved/`); the Home and Settings tabs from the previous labs are kept |
+| 9 | Save button | `RecipeCard`: outlined heart = not saved, filled = saved. The state comes from `RecipeDao.observeIds()`, so it is right when the list is created; the second click deletes the row (the rating and ingredients go away by `ON DELETE CASCADE`) |
+
+Schema (version 1): `recipes(id PK, name, prepTimeMinutes, cookTimeMinutes, servings, difficulty, cuisine, caloriesPerServing, image, instructions, tags, mealType)`,
+`recipe_ratings(recipeId PK/FK, rating)`, `ingredients(id PK, recipeId FK, position, name)`. The lists (`instructions`, `tags`, `mealType`) are JSON text (`Converters`).
+The exported schema is in `composeApp/schemas/.../1.json`.
+
+**Left for the migration (next lab), on purpose:** the column `reviewCount` of the JSON is **not** in the schema of version 1 (it would belong to `recipe_ratings`),
+so a recipe read from the database has `reviewCount = 0`.
+
+Room 3 differences from Room 2 that are easy to trip on: package `androidx.room3`, `@ColumnTypeConverter(s)` instead of `@TypeConverter(s)`,
+`@Relation(parentColumns = [...], entityColumns = [...])`, `database.withWriteTransaction { }`.
+
+Tests: `desktopTest/.../SavedRecipesRepositoryTest.kt` runs the real Room + bundled SQLite in memory (save, read back, toggle/delete + cascade, 1:1 and 1:N queries).
+
 ## Run
 
 * **Desktop:** `./gradlew :composeApp:run`
@@ -103,6 +131,6 @@ Tests: `RecipesPagingTest.kt` (PagingSource keys and errors, repository paging, 
 ## Libraries
 
 Compose Multiplatform 1.10.3 · Kotlin 2.2.21 · Ktor 3.1 · kotlinx.serialization · Coil 3 ·
-**Kermit 2.0.6** (logging) · **multiplatform-settings 1.3.0** (user settings) · **Navigation 3 1.1.1** · **Koin 4.1.1** · **KSafe 3.0.0** (secure storage) · Ktor Auth (bearer + token refresh) · **Paging 3 (3.4.2)**.
+**Kermit 2.0.6** (logging) · **multiplatform-settings 1.3.0** (user settings) · **Navigation 3 1.1.1** · **Koin 4.1.1** · **KSafe 3.0.0** (secure storage) · Ktor Auth (bearer + token refresh) · **Paging 3 (3.4.2)** · **Room 3 (3.0.3)** + **SQLite bundled 2.7.1** + KSP.
 
 Font: [Manrope](https://github.com/sharanda/manrope) (SIL Open Font License, see `FONT_LICENSE_OFL.txt`).
