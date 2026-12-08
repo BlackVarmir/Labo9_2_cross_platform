@@ -1,7 +1,5 @@
 package ua.chnu.recipes.ui.list
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -37,25 +33,21 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import ua.chnu.recipes.data.Recipe
 import ua.chnu.recipes.data.RecipesApi
 import ua.chnu.recipes.resources.Res
 import ua.chnu.recipes.resources.empty_results
-import ua.chnu.recipes.resources.kcal_short
 import ua.chnu.recipes.resources.load_error
-import ua.chnu.recipes.resources.minutes_short
 import ua.chnu.recipes.resources.recipes_subtitle
 import ua.chnu.recipes.resources.recipes_title
 import ua.chnu.recipes.resources.retry
@@ -63,7 +55,6 @@ import ua.chnu.recipes.resources.search_hint
 import ua.chnu.recipes.resources.select_recipe
 import ua.chnu.recipes.ui.MealFilter
 import ua.chnu.recipes.ui.RecipesViewModel
-import ua.chnu.recipes.ui.difficultyLabel
 import ua.chnu.recipes.ui.adaptive.rememberWindowSize
 import ua.chnu.recipes.ui.detail.RecipeDetailScreen
 import ua.chnu.recipes.ui.label
@@ -128,6 +119,8 @@ fun RecipeListPane(
     modifier: Modifier = Modifier,
 ) {
     val recipes = viewModel.recipes.collectAsLazyPagingItems()
+    // ids of the recipes that are in the database: they decide which save buttons are filled
+    val savedIds by viewModel.savedIds.collectAsState()
     val refresh = recipes.loadState.refresh
     val append = recipes.loadState.append
 
@@ -219,6 +212,8 @@ fun RecipeListPane(
                                 RecipeCard(
                                     recipe,
                                     selected = recipe.id == selectedId,
+                                    saved = recipe.id in savedIds,
+                                    onToggleSaved = { viewModel.onToggleSaved(recipe) },
                                     onClick = { onRecipeClick(recipe) },
                                 )
                             }
@@ -262,61 +257,4 @@ private fun ErrorRow(onRetry: () -> Unit) {
 @Composable
 private fun CenteredBox(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-}
-
-@Composable
-private fun RecipeCard(recipe: Recipe, selected: Boolean, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-        ),
-    ) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AsyncImage(
-                model = recipe.image,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            )
-            Column(Modifier.weight(1f).align(Alignment.CenterVertically), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    recipe.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "${recipe.cuisine} · ${difficultyLabel(recipe.difficulty)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        stringResource(Res.string.minutes_short, recipe.totalMinutes),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        stringResource(Res.string.kcal_short, recipe.caloriesPerServing),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        "★ ${recipe.rating}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                }
-            }
-        }
-    }
 }

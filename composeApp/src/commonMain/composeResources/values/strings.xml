@@ -77,4 +77,12 @@
     <string name="nav_home">Home</string>
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
+
+    <!-- Saved recipes (database) -->
+    <string name="nav_saved">Saved</string>
+    <string name="saved_title">Saved</string>
+    <string name="saved_subtitle">Recipes stored in the database on this device</string>
+    <string name="saved_empty">Nothing saved yet.\nTap the heart on a recipe to save it.</string>
+    <string name="recipe_save">Save recipe</string>
+    <string name="recipe_remove_saved">Remove from saved</string>
 </resources>

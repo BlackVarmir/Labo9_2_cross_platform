@@ -77,4 +77,12 @@
     <string name="nav_home">Головна</string>
     <string name="settings_account">Обліковий запис</string>
     <string name="settings_sign_out">Вийти</string>
+
+    <!-- Збережені рецепти (база даних) -->
+    <string name="nav_saved">Збережені</string>
+    <string name="saved_title">Збережені</string>
+    <string name="saved_subtitle">Рецепти з бази даних на цьому пристрої</string>
+    <string name="saved_empty">Поки що нічого не збережено.\nНатисніть на серце біля рецепта, щоб зберегти його.</string>
+    <string name="recipe_save">Зберегти рецепт</string>
+    <string name="recipe_remove_saved">Прибрати зі збережених</string>
 </resources>

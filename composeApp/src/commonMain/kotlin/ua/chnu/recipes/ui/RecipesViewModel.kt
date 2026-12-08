@@ -11,15 +11,22 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import ua.chnu.recipes.data.Recipe
 import ua.chnu.recipes.domain.usecase.GetRecipesPageUseCase
+import ua.chnu.recipes.domain.usecase.ObserveSavedRecipeIdsUseCase
+import ua.chnu.recipes.domain.usecase.ToggleSavedRecipeUseCase
 import ua.chnu.recipes.ui.list.RecipesPagingSource
 
 /** Meal-type filter chips; [apiValue] is the value used by dummyjson's `mealType` field. */
@@ -34,9 +41,14 @@ enum class MealFilter(val apiValue: String?) {
 private const val PAGE_SIZE = 10
 private const val INITIAL_LOAD_SIZE = 20
 
-/** State holder for the recipe list screen: search + meal-type filter + the paged list of recipes. */
+/**
+ * State holder for the recipe list screen: search + meal-type filter + the paged list of recipes
+ * + the ids of the recipes saved in the database (for the state of the save buttons).
+ */
 class RecipesViewModel(
     private val getRecipesPage: GetRecipesPageUseCase,
+    observeSavedIds: ObserveSavedRecipeIdsUseCase,
+    private val toggleSaved: ToggleSavedRecipeUseCase,
 ) : ViewModel() {
     private val log = Logger.withTag("RecipesViewModel")
 
@@ -72,6 +84,23 @@ class RecipesViewModel(
             Pager(pagerConfig) { RecipesPagingSource(getRecipesPage, text, meal.apiValue) }.flow
         }
         .cachedIn(viewModelScope)
+
+    /** Ids of the saved recipes. Updated by Room every time the table changes. */
+    val savedIds: StateFlow<Set<Int>> = observeSavedIds()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Save button: puts the recipe into the database, or deletes it when it is already there. */
+    fun onToggleSaved(recipe: Recipe) {
+        viewModelScope.launch {
+            try {
+                toggleSaved(recipe)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.e(e) { "Failed to save/remove recipe ${recipe.id}" }
+            }
+        }
+    }
 
     fun onQueryChange(value: String) {
         query = value
