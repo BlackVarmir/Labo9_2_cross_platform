@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room3)
 }
 
 kotlin {
@@ -83,6 +85,10 @@ kotlin {
             // Lab 8 libraries: Paging 3 (paging-common for Pager/PagingSource, paging-compose for LazyPagingItems)
             implementation(libs.paging.common)
             implementation(libs.paging.compose)
+
+            // Lab 9 libraries: Room 3 (KMP) with the bundled SQLite driver
+            implementation(libs.room3.runtime)
+            implementation(libs.sqlite.bundled)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -129,6 +135,17 @@ android {
 
 dependencies {
     debugImplementation(compose.uiTooling)
+
+    // Room compiler (KSP) for every target
+    add("kspAndroid", libs.room3.compiler)
+    add("kspDesktop", libs.room3.compiler)
+    add("kspIosArm64", libs.room3.compiler)
+    add("kspIosSimulatorArm64", libs.room3.compiler)
+}
+
+// Exported schemas of the database (needed for migrations in the next lab)
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 compose.resources {
